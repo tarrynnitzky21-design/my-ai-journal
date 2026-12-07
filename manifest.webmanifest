@@ -1,0 +1,9 @@
+{
+  "name": "My AI Journal",
+  "short_name": "MY AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8fc",
+  "theme_color": "#f7a8cf",
+  "description": "Your feelings. Your space. Your story."
+}

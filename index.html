@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7a8cf">
+  <meta name="description" content="My AI Journal — a gentle place for your thoughts and feelings.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>My AI Journal</title>
+  <style>
+    :root{--pink:#f6a8ce;--deep:#a83e79;--cream:#fff8fc;--ink:#51384a;--line:#f1d5e5}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(145deg,#ffe8f3,#fff8fc 55%,#fce0ef);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh}
+    .app{max-width:720px;margin:auto;padding:22px 16px 40px}.top{text-align:center;padding:14px 8px 20px}
+    .logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,#fff,#ffd4e9);box-shadow:0 8px 24px #c96a9b30;font-size:28px}
+    h1{font-family:Georgia,serif;color:var(--deep);font-size:34px;margin:10px 0 4px}.tag{margin:0;color:#94677f}
+    .panel{background:#ffffffd9;border:1px solid #fff;box-shadow:0 12px 35px #b45c8b18;border-radius:24px;padding:20px;margin:14px 0}
+    h2{font-size:19px;margin:0 0 12px;color:#8e3e6d}.feelings{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    button,.feeling{border:1px solid var(--line);border-radius:16px;padding:12px;background:#fff7fb;color:var(--ink);font:inherit;cursor:pointer}
+    .feeling{font-size:14px}.feeling span{display:block;font-size:25px;margin-bottom:4px}
+    .feeling.selected{background:#ffe0ef;border:2px solid var(--pink)}
+    textarea{width:100%;min-height:160px;border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;resize:vertical;background:#fffafd;color:var(--ink);outline-color:var(--pink)}
+    .primary{background:linear-gradient(120deg,#ef8fbd,#d95f9c);color:white;border:0;font-weight:700;padding:14px 18px;width:100%;margin-top:12px}
+    .secondary{background:#fff;color:var(--deep);font-weight:600}.hint{font-size:12px;color:#987b8c;line-height:1.5}
+    .entry{padding:12px 0;border-top:1px solid var(--line)}.entry:first-child{border-top:0}.entry small{color:#9b7890}.entry p{white-space:pre-wrap;margin:6px 0}
+    .avatar{width:100%;min-height:130px;border-radius:18px;background:linear-gradient(135deg,#ffe1f0,#f8c1df);display:grid;place-items:center;text-align:center;color:#984b78;padding:18px}
+    .avatar .face{font-size:52px}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}
+    @media(min-width:560px){.app{padding-top:36px}.feelings{grid-template-columns:repeat(6,1fr)}}
+  </style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="logo">♡</div>
+    <h1>My AI Journal</h1>
+    <p class="tag">Your feelings. Your space. Your story.</p>
+  </header>
+
+  <section class="panel">
+    <h2>How are you feeling today?</h2>
+    <div class="feelings" id="feelings">
+      <button class="feeling selected" data-feel="Happy"><span>😊</span>Happy</button>
+      <button class="feeling" data-feel="Calm"><span>🦋</span>Calm</button>
+      <button class="feeling" data-feel="Loved"><span>💗</span>Loved</button>
+      <button class="feeling" data-feel="Sad"><span>🥺</span>Sad</button>
+      <button class="feeling" data-feel="Anxious"><span>🌧️</span>Anxious</button>
+      <button class="feeling" data-feel="Angry"><span>🔥</span>Angry</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Dear diary…</h2>
+    <textarea id="journalText" placeholder="Write what is on your mind. This is your safe space..."></textarea>
+    <button class="primary" id="saveBtn">♡ Save my entry</button>
+    <p class="hint">Prototype note: entries are saved on this device in this browser. They are not backed up or encrypted. Avoid storing highly sensitive information here.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Your listening corner</h2>
+    <div class="avatar"><div><div class="face">🎀</div><strong>Your journal companion</strong><br><small>A character and voice experience will be added in a later version.</small></div></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="secondary" id="readBtn">▶ Read latest entry aloud</button>
+      <button class="secondary" id="stopBtn">■ Stop</button>
+    </div>
+    <p class="hint">Reading uses your device's available text-to-speech voice. AI character animation and emotion-aware voices are future features, not included in this first prototype.</p>
+  </section>
+
+  <section class="panel">
+    <h2>My memories</h2>
+    <div id="entries"><p class="hint">Your saved entries will appear here.</p></div>
+  </section>
+  <p class="hint" style="text-align:center">MY AI JOURNAL · Early prototype</p>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let feeling = "Happy";
+  const storeKey = "my-ai-journal-entries-v1";
+  let entries = [];
+  try { entries = JSON.parse(localStorage.getItem(storeKey) || "[]"); } catch(e) { entries = []; }
+
+  $("feelings").addEventListener("click", e => {
+    const b = e.target.closest("button[data-feel]");
+    if (!b) return;
+    feeling = b.dataset.feel;
+    document.querySelectorAll(".feeling").forEach(x => x.classList.toggle("selected", x === b));
+  });
+
+  function render() {
+    const target = $("entries");
+    if (!entries.length) { target.innerHTML = '<p class="hint">Your saved entries will appear here.</p>'; return; }
+    target.innerHTML = "";
+    entries.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "entry";
+      const meta = document.createElement("small");
+      meta.textContent = item.date + " · " + item.feeling;
+      const p = document.createElement("p");
+      p.textContent = item.text;
+      div.append(meta,p);
+      target.appendChild(div);
+    });
+  }
+  $("saveBtn").addEventListener("click", () => {
+    const value = $("journalText").value.trim();
+    if (!value) { alert("Write a little something before saving."); return; }
+    entries.unshift({text:value, feeling, date:new Date().toLocaleString()});
+    try { localStorage.setItem(storeKey, JSON.stringify(entries)); }
+    catch(e) { alert("This browser could not save the entry. Check available device storage."); return; }
+    $("journalText").value = "";
+    render();
+    alert("Your journal entry has been saved on this device. ♡");
+  });
+  $("readBtn").addEventListener("click", () => {
+    if (!entries.length) { alert("Save a journal entry first."); return; }
+    if (!("speechSynthesis" in window)) { alert("Text-to-speech is not supported by this browser."); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(entries[0].text);
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  });
+  $("stopBtn").addEventListener("click", () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+  render();
+</script>
+</body>
+</html>
